@@ -53,6 +53,27 @@ jobs:
             -w "$GITHUB_WORKSPACE" \
             node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 \
             sh -euc './gradlew --offline --no-daemon --no-scan --console=plain build'
+      - name: Verify the packaged image runtime without starting the application
+        id: image
+        if: steps.source.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          docker build --network=none --tag local/restaurantscores-security --file restaurantscores-server/docker/Dockerfile .
+          test "$(docker image inspect local/restaurantscores-security --format '{{.Config.User}}')" = '10001:10001'
+          docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=64 --memory=256m --cpus=1 \
+            --tmpfs /tmp:rw,nosuid,nodev,size=64m --entrypoint java local/restaurantscores-security \
+            -XshowSettings:properties -version 2>&1 | tee "$RUNNER_TEMP/image-runtime-properties.txt"
+          grep -Eq 'java.runtime.version = 17\.0\.21\.1\+2(-LTS)?$' "$RUNNER_TEMP/image-runtime-properties.txt"
+          ! docker image inspect local/restaurantscores-security --format '{{json .Config.ExposedPorts}}' | grep -q '8000'
+          # Parse only; never start or migrate a database. Without an explicit
+          # image choice, Compose must reject the former unbounded latest pull.
+          unset RESTAURANTSCORES_POSTGRES_IMAGE
+          if docker compose -f restaurantscores-server/docker/docker-compose.yml config --quiet > "$RUNNER_TEMP/compose-guard-check.txt" 2>&1; then
+            echo 'Compose unexpectedly accepted an unspecified database image' >&2
+            exit 1
+          fi
+          grep -q 'RESTAURANTSCORES_POSTGRES_IMAGE' "$RUNNER_TEMP/compose-guard-check.txt"
       - name: Prepare the verified scanner and public databases
         shell: bash
         run: |
@@ -152,7 +173,9 @@ jobs:
           if-no-files-found: error
       - name: Require the isolated source checks to pass
         if: always()
-        run: test '${{ steps.source.outcome }}' = success
+        run: |
+          test '${{ steps.source.outcome }}' = success
+          test '${{ steps.image.outcome }}' = success
       - name: Preserve test reports within the existing repository audience
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

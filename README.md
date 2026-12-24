@@ -1,6 +1,6 @@
 # Restaurant scores application
 
-Security maintenance is in progress. The candidate uses Java 17.0.21.1+2,
+This source uses Java 17.0.21.1+2,
 Gradle 9.9.4, Spring Boot 4.2.1 and its matching Spring Cloud 2026.0.1 train.
 Use the root wrapper. Nested wrapper commands delegate to the same build.
 AWS SDK v2 replaces the retired v1 S3 client. Unused EC2, DynamoDB, Elasticsearch,
@@ -24,6 +24,31 @@ below are preserved for context; they are not the supported execution path.
 Sources: [Spring compatibility](https://spring.io/projects/generations/),
 [Spring Boot requirements](https://docs.spring.io/spring-boot/system-requirements.html),
 [AWS S3 SDK migration](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/migration-s3-client.html).
+
+## Container and database boundary
+
+The image uses the same digest-pinned Temurin 17.0.21.1+2 runtime as the source.
+It runs as UID 10001, exposes only the application port and accepts the platform's
+PORT value as a single JVM property. It removes the old Java 8 image, unauthenticated
+debug port, obsolete SSH packages, HTTP package repository and `--allow-untrusted`
+installs. No SSH or debug component on an existing machine or service is changed.
+The build context allows only packaged application JARs and the Dockerfile.
+
+After a validated build on an authorized disposable runner, create the image with:
+
+```sh
+docker build --network=none -f restaurantscores-server/docker/Dockerfile -t restaurantscores-server:local .
+```
+
+The hosted check builds the image and verifies its actual JRE version, UID and
+absence of the old debug port. It does not start the packaged application or a
+database. The old Compose database used `postgres:latest`, which can silently
+select an incompatible major version. Compose now refuses to run without an
+explicit `RESTAURANTSCORES_POSTGRES_IMAGE` choice. Select a supported exact tag
+and digest only after checking the actual database version, backup, restore and
+upgrade path. No existing database or volume has been inspected, started,
+replaced or migrated. A PostgreSQL upgrade and production deployment remain
+separate, unverified operations. This guard does not itself patch a database.
 
 ## Cache compatibility decision
 
