@@ -35,7 +35,7 @@ subprojects {
     tasks.register('resolveSecurityDependencies') {
         doLast {
             configurations.findAll { it.canBeResolved }.each { it.resolve() }
-            tasks.withType(GroovyCompile).each { it.groovyClasspath.files }
+            tasks.withType(GroovyCompile).matching { !it.source.isEmpty() }.each { it.groovyClasspath.files }
         }
     }
 }
