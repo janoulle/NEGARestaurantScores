@@ -49,6 +49,12 @@ Sources checked for this decision:
 [copy semantics](https://www.ehcache.org/documentation/3.10/serializers-copiers.html),
 and [Spring's JCache factory](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/cache/jcache/JCacheManagerFactoryBean.html).
 
+External Feign clients are registered through a separate framework configuration.
+MVC and JPA test slices no longer load provider clients or require provider URLs.
+The full-application test retains the real application context, uses an empty
+in-memory H2 database and leaves S3/Firebase disabled. It never loads a live
+database or an existing record archive.
+
 The existing Spring Data REST starter is retained so repository API exposure is
 not silently removed by the build migration. Health status no longer starts a
 Firebase record-listener or prints records. An uninitialized Firebase service

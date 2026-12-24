@@ -28,6 +28,7 @@ subprojects {
     }
     tasks.named('test') {
         useJUnitPlatform()
+        timeout = java.time.Duration.ofMinutes(8)
         systemProperty 'integrations.enabled', 'false'
         testLogging { exceptionFormat = 'short' }
     }
