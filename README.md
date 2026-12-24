@@ -92,6 +92,53 @@ not silently removed by the build migration. Health status no longer starts a
 Firebase record-listener or prints records. An uninitialized Firebase service
 returns before reading local database results for a remote write.
 
+## Maintenance access
+
+Public restaurant and violation reads remain anonymous. Maintenance routes,
+provider-connectivity details, management endpoints and all HTTP writes require
+an administrator. This includes writes exposed by Spring Data REST. Spring
+Security supplies authentication, password verification and protection against
+cross-site request forgery (CSRF). CSRF protection prevents another site from
+using a browser's saved credentials to make a write request.
+
+| Option | Fit | Decision |
+| --- | --- | --- |
+| Keep unauthenticated maintenance | Any caller can trigger record writes. | Reject. |
+| Remove maintenance or the repository API | Removes existing operator and API behavior. | Preserve these features. |
+| Spring Security HTTP Basic with an explicitly configured administrator | Uses the matching framework, retains operator calls and requires no new identity provider. | Select for source remediation. No account is enabled by default. |
+
+A clean checkout has an empty user store. It does not create or log a default
+password. Configure `MAINTENANCE_ADMIN_USERNAME` and
+`MAINTENANCE_ADMIN_PASSWORD_HASH` only through the deployment's private secret
+store. The hash must use Spring's `{bcrypt}` format. Do not put a real password
+or hash in Git, command arguments, test fixtures or logs. Incomplete settings
+stop startup. This change creates no live credential or provider grant.
+
+Before enabling maintenance on a deployed service, require HTTPS, review the
+proxy and access boundary, and establish a shared request limit and cost stop.
+These deployment controls are not verified by source tests. HTTP Basic is not
+safe over plain HTTP. This source change does not deploy or start a service.
+
+An authorized client first requests `GET /admin/csrf` over HTTPS, retains the
+returned session cookie, and supplies the returned token using its named header
+on the next maintenance write. Existing PUT and POST routes retain their methods.
+Cache clearing changes from GET to `POST /admin/clearCaches`; GET never clears
+caches. Cross-origin credentialed maintenance is not enabled. To revoke access,
+remove both administrator settings from the private deployment configuration
+and apply the service's reviewed restart procedure. Public reads remain available.
+
+Synthetic MVC tests exercise the real security filter chain. Provider operations
+are mocked and the complete test process runs without network access. They check
+anonymous and non-admin denial, CSRF rejection, authorized maintenance, protected
+repository writes and unchanged public reads. They do not prove a deployed
+service's authentication, TLS, request limits or credential custody.
+
+Sources checked: [Spring request authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html),
+[framework user store](https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/in-memory.html),
+[password storage](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html),
+[CSRF protection](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html),
+and [CSRF tests](https://docs.spring.io/spring-security/reference/servlet/test/mockmvc/csrf.html).
+
 ## Validation and recovery
 
 Use the pinned JDK and root wrapper. Both modules have committed, strictly
