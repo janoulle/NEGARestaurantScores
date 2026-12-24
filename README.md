@@ -49,6 +49,12 @@ and digest only after checking the actual database version, backup, restore and
 upgrade path. No existing database or volume has been inspected, started,
 replaced or migrated. A PostgreSQL upgrade and production deployment remain
 separate, unverified operations. This guard does not itself patch a database.
+The existing database profiles now validate their schema rather than applying
+automatic Hibernate changes. A newer framework must not silently rewrite an
+existing database. Explicit migrations and recovery checks need their own review.
+The full application test alone uses a disposable in-memory create/drop schema.
+The historical SQLite profile is preserved but not supported or tested by this
+PostgreSQL-oriented build; no SQLite driver or dialect is claimed to be ready.
 
 ## Cache compatibility decision
 
