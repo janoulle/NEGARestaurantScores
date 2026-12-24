@@ -35,7 +35,7 @@ public class BaseExceptionHandlerTest {
                 .perform(get("/fakeController/testError"))
                 .andDo(print())
                 .andExpect(status().isInternalServerError())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON_UTF8))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.code", is("INTERNAL_SERVER_ERROR")))
                 .andExpect(jsonPath("$.message", is("simulated exception")))
                 .andExpect(jsonPath("$.throwable.stackTrace[0].fileName", is("BaseExceptionHandlerTest.java")))

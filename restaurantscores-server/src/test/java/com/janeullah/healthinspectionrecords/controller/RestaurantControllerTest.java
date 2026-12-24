@@ -43,7 +43,7 @@ public class RestaurantControllerTest {
         mvc.perform(get("/restaurants/allFlattened"))
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON_UTF8))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].county", is("WALTON")))
                 .andExpect(jsonPath("$[0].name", is("ZAXBY'S-MONROE")))
@@ -66,7 +66,7 @@ public class RestaurantControllerTest {
         mvc.perform(get("/restaurants/all"))
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON_UTF8))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].inspectionReports", hasSize(1)))
                 .andExpect(jsonPath("$[0].inspectionReports[0].violations", hasSize(1)))
@@ -85,7 +85,7 @@ public class RestaurantControllerTest {
         mvc.perform(get("/restaurants/county/Clarke"))
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON_UTF8))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$", hasSize(0)));
 
     }
