@@ -33,8 +33,10 @@ jobs:
       - name: Verify the official wrapper and resolve reviewed public dependencies
         run: |
           set -euo pipefail
+          export PATH="$JAVA_HOME/bin:$PATH"
+          test "$(command -v java)" = "$JAVA_HOME/bin/java"
           java -XshowSettings:properties -version 2>&1 | tee "$RUNNER_TEMP/java-runtime-properties.txt"
-          grep -Eq 'java.runtime.version = 17\.0\.21\.1\+2$' "$RUNNER_TEMP/java-runtime-properties.txt"
+          grep -Eq 'java.runtime.version = 17\.0\.21\.1\+2(-LTS)?$' "$RUNNER_TEMP/java-runtime-properties.txt"
           printf '%s  %s\n' '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8' gradle/wrapper/gradle-wrapper.jar | sha256sum --check
           ./gradlew --no-daemon --no-scan --console=plain resolveSecurityDependencies --write-locks
       - name: Preserve resolved lock candidates for source review
