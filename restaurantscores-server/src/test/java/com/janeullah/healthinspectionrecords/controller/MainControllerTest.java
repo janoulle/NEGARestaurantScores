@@ -8,8 +8,8 @@ import com.janeullah.healthinspectionrecords.services.internal.RestaurantService
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.cache.CacheManager;
 import org.springframework.test.context.junit4.SpringRunner;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,17 +26,17 @@ public class MainControllerTest {
     @Autowired
     private MockMvc mvc;
 
-    @MockBean
+    @MockitoBean
     private CacheManager cacheManager;
-    @MockBean
+    @MockitoBean
     private WebEventOrchestrator webEventOrchestrator;
-    @MockBean
+    @MockitoBean
     private FirebaseInitialization firebaseInitialization;
-    @MockBean
+    @MockitoBean
     private HerokuBonsaiElasticSearchDocumentService herokuBonsaiElasticSearchDocumentService;
-    @MockBean
+    @MockitoBean
     private RestaurantService restaurantService;
-    @MockBean
+    @MockitoBean
     private ScheduledWebEvents scheduledWebEvents;
 
     @Test

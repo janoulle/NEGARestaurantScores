@@ -1,3 +1,46 @@
+# Restaurant scores application
+
+Security maintenance is in progress. The candidate uses Java 17.0.21.1+2,
+Gradle 9.9.4, Spring Boot 4.2.1 and its matching Spring Cloud 2026.0.1 train.
+Use the root wrapper. Nested wrapper commands delegate to the same build.
+AWS SDK v2 replaces the retired v1 S3 client. Unused EC2, DynamoDB, Elasticsearch,
+old logging/bytecode tools and obsolete automatic publication plugins are removed.
+The application now uses Jakarta persistence and the current Spring test APIs.
+
+External S3/Firebase initialization is disabled by default. Enabling
+`integrations.enabled` requires explicit existing integration configuration.
+Tests must leave it disabled and use synthetic data. No provider credential is
+created or recovered by this change. No live integration, stored record or
+application deployment has been verified. Existing raw inputs remain unchanged.
+
+The old CircleCI configuration could publish an image and release to Heroku
+when master changed. It is removed from this candidate. New GitHub checks only
+validate source and dependencies. Publishing or deploying needs a separate
+review of current credentials, costs, access, authentication, data migration,
+backup, recovery and external integration behavior. Historical deployment notes
+below are preserved for context; they are not the supported execution path.
+
+Sources: [Spring compatibility](https://spring.io/projects/generations/),
+[Spring Boot requirements](https://docs.spring.io/spring-boot/system-requirements.html),
+[AWS S3 SDK migration](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/migration-s3-client.html).
+
+## Validation and recovery
+
+Use the pinned JDK and root wrapper. The candidate lockfiles are resolved only
+on disposable hosted runners, then committed after review. Final validation
+requires strict locked resolution and an offline build. Never copy provider
+credentials into a test environment. The hosted build runs as a non-root process
+with kernel networking disabled and no provider credential environment. Its
+source-check failure remains a required failure even when the independent audit
+runs afterward to report dependency findings.
+
+The narrow local metadata check found only a placeholder service-account fixture,
+with no decodable private key. It was not used for authentication. This check is
+not a full secret scan. The file named `Requirements.txt` is a configuration
+example, not a Python dependency manifest.
+
+## Historical project notes
+
 [![CircleCI](https://circleci.com/gh/janoulle/NEGARestaurantScores/tree/master.svg?style=svg)](https://circleci.com/gh/janoulle/NEGARestaurantScores/tree/master)
 [![SonarQube Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=restaurantscores-project%3Arestaurantscores-server&metric=alert_status)](https://sonarcloud.io/dashboard?id=restaurantscores-project%3Arestaurantscores-server)
 

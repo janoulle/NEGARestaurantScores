@@ -1,103 +1,21 @@
-buildscript {
-    ext {
-        projectVersion = "$projectVersionId-$projectVersionType"
-    }
-}
-
-// https://docs.gradle.org/current/userguide/plugins.html
-plugins {
-    id "jacoco"
-    id "war"
-    id "eclipse"
-    id "groovy"
-    id "org.springframework.boot" version "2.0.3.RELEASE"
-    id "io.spring.dependency-management" version "1.0.5.RELEASE"
-    id "org.sonarqube" version "2.6.2"
-    id "com.palantir.docker" version "0.19.2"
-}
-
-apply from: '../gradle/dependencies.gradle'
-apply from: 'palantirdockertasks.gradle'
-apply from: 'releasemanagement.gradle'
-
-//https://stackoverflow.com/questions/17262856/gradle-how-to-set-the-project-name-group-version-plus-source-targetcompatibi
-group = projectGroup
-version = projectVersion
-
-configurations {
-    providedRuntime
-}
-
-repositories {
-    mavenCentral()
-    maven {
-        url 'https://repo.spring.io/libs-snapshot'
-    }
-}
-
-dependencyManagement {
-    imports {
-        //https://github.com/awsdocs/aws-doc-sdk-examples
-        mavenBom 'com.amazonaws:aws-java-sdk-bom:1.11.228'
-    }
-    imports {
-        mavenBom 'org.springframework.cloud:spring-cloud-openfeign:2.0.1.BUILD-SNAPSHOT'
-    }
-}
-
 dependencies {
-    compile libraries.jcl_over_slf4j
-    compile libraries.logback
-    compile libraries.janino
-
-    compileOnly libraries.lombok
-
-    compile libraries.javax_inject
-    compile libraries.spring_jpa
-    compile libraries.spring_cache
-    compile libraries.spring_actuator
-    compile libraries.spring_web
-    compile libraries.spring_rest
-    compile libraries.spring_openfeign
-    compile libraries.guava
-    compile libraries.joda_time
-    compile libraries.commons_lang
-    compile libraries.jsoup
-    compile libraries.commons_io
-
-    //https://firebase.google.com/support/release-notes/admin/java
-    compile libraries.firebase_admin
-    compile libraries.amazon_aws_sdk_s3
-    compile libraries.amazon_aws_sdk_ec2
-    compile libraries.amazon_aws_sdk_dynamodb
-    compile libraries.elasticsearch_rest
-
-    compile libraries.spring_devtools
-    compile libraries.ehcache
-    compile libraries.groovy
-
-    testCompile libraries.spring_test
-    testCompile libraries.spock
-    testCompile libraries.byte_buddy
-    testCompile libraries.objenesis
-
-    //http://www.baeldung.com/spring-boot-testing needed for @datajpatest annotation
-    testCompile libraries.h2
-
-    runtime libraries.postgresql
-    providedRuntime libraries.tomcat
+    implementation platform('org.springframework.cloud:spring-cloud-dependencies:2026.0.1')
+    implementation platform('software.amazon.awssdk:bom:2.61.7')
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
+    implementation 'org.springframework.boot:spring-boot-starter-aspectj'
+    implementation 'software.amazon.awssdk:s3'
+    implementation 'software.amazon.awssdk:url-connection-client'
+    implementation 'com.google.firebase:firebase-admin:9.12.0'
+    implementation 'com.google.guava:guava:33.8.0-jre'
+    implementation 'joda-time:joda-time:2.15.2'
+    implementation 'org.apache.commons:commons-lang3:3.22.0'
+    implementation 'org.jsoup:jsoup:1.24.1'
+    implementation 'commons-io:commons-io:2.22.0'
+    implementation 'com.google.code.gson:gson'
+    runtimeOnly 'org.postgresql:postgresql'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    testRuntimeOnly 'com.h2database:h2'
 }
-
-jacocoTestReport {
-    dependsOn test
-    reports {
-        xml.destination file("${buildDir}/reports/jacoco/xml/jacoco.xml")
-        csv.enabled false
-        html.destination file("${buildDir}/reports/jacoco/html")
-    }
-}
-
-task collectJars(type: Copy) {
-    into "$buildDir/output/lib"
-    from configurations.testRuntime
-}
+tasks.named('bootJar') { archiveBaseName = 'restaurantscores-server' }
