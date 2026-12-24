@@ -6,8 +6,8 @@ import com.janeullah.healthinspectionrecords.services.internal.RestaurantService
 import com.janeullah.healthinspectionrecords.util.TestUtil;
 import org.junit.Test;
 import com.janeullah.healthinspectionrecords.config.MaintenanceSecurityConfiguration;
+import com.janeullah.healthinspectionrecords.config.CorsConfiguration;
 import org.springframework.context.annotation.Import;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@Import(MaintenanceSecurityConfiguration.class)
+@Import({MaintenanceSecurityConfiguration.class, CorsConfiguration.class})
 @RunWith(SpringRunner.class)
 @WebMvcTest(RestaurantController.class)
 public class RestaurantControllerTest {
@@ -92,5 +92,13 @@ public class RestaurantControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$", hasSize(0)));
 
+    }
+    @Test
+    public void publicCrossOriginReadsRemainAvailableWithoutCredentials() throws Exception {
+        when(restaurantService.findAll()).thenReturn(Collections.emptyList());
+        mvc.perform(get("/restaurants/all").header("Origin", "https://reader.example"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "*"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
     }
 }

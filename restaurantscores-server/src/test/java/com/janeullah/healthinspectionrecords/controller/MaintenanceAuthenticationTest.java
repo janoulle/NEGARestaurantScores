@@ -1,6 +1,7 @@
 package com.janeullah.healthinspectionrecords.controller;
 
 import com.janeullah.healthinspectionrecords.config.MaintenanceSecurityConfiguration;
+import com.janeullah.healthinspectionrecords.config.CorsConfiguration;
 import com.janeullah.healthinspectionrecords.services.external.firebase.FirebaseInitialization;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -20,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @RunWith(SpringRunner.class)
 @WebMvcTest(HealthCheckController.class)
-@Import(MaintenanceSecurityConfiguration.class)
+@Import({MaintenanceSecurityConfiguration.class, CorsConfiguration.class})
 public class MaintenanceAuthenticationTest {
     @Autowired private MockMvc mvc;
     @MockitoBean private FirebaseInitialization firebaseInitialization;

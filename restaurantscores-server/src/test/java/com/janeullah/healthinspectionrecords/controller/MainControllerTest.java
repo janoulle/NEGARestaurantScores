@@ -7,6 +7,7 @@ import com.janeullah.healthinspectionrecords.services.external.heroku.HerokuBons
 import com.janeullah.healthinspectionrecords.services.internal.RestaurantService;
 import org.junit.Test;
 import com.janeullah.healthinspectionrecords.config.MaintenanceSecurityConfiguration;
+import com.janeullah.healthinspectionrecords.config.CorsConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.junit.runner.RunWith;
@@ -26,7 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@Import(MaintenanceSecurityConfiguration.class)
+@Import({MaintenanceSecurityConfiguration.class, CorsConfiguration.class})
 @RunWith(SpringRunner.class)
 @WebMvcTest(MainController.class)
 @WithMockUser(roles = "ADMIN")
@@ -160,5 +161,12 @@ public class MainControllerTest {
         mvc.perform(patch("/restaurants/1").with(anonymous()).with(csrf())).andExpect(status().isUnauthorized());
         mvc.perform(delete("/violations/1").with(anonymous()).with(csrf())).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/env").with(anonymous())).andExpect(status().isUnauthorized());
+    }
+    @Test
+    public void crossOriginMaintenancePreflightIsDenied() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/admin/runAll")
+                .with(anonymous()).header("Origin", "https://untrusted.example")
+                .header("Access-Control-Request-Method", "PUT")).andExpect(status().isForbidden());
+        verifyNoInteractions(scheduledWebEvents);
     }
 }

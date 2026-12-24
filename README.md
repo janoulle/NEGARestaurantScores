@@ -150,7 +150,11 @@ folder name or an ambient `java` command is not used as version evidence.
 For a dependency change, generate lock candidates with the standard command
 `./gradlew --no-daemon --no-scan resolveSecurityDependencies --write-locks` only
 on an authorized disposable runner. Review and commit both lockfiles through a
-PR, then rerun normal strict resolution and the offline build. Normal CI does
+PR, then rerun normal strict resolution and the offline build. The read-only
+`security-lock-candidate.yml` PR job prepares the two candidate lockfiles as a
+hosted artifact when build declarations change. Review its exact head, artifact
+digest and dependency diff before committing candidates. It does not run tests
+or make the normal strict validation pass by rewriting its files. Normal CI does
 not regenerate locks or rewrite source. Never copy provider credentials into a
 test environment. The narrow synthetic SDK-parser key exists only in memory.
 Source-test failures remain required failures even when the independent audit

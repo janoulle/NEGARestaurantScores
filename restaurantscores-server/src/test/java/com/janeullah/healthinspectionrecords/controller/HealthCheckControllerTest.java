@@ -3,6 +3,7 @@ package com.janeullah.healthinspectionrecords.controller;
 import com.janeullah.healthinspectionrecords.services.external.firebase.FirebaseInitialization;
 import org.junit.Test;
 import com.janeullah.healthinspectionrecords.config.MaintenanceSecurityConfiguration;
+import com.janeullah.healthinspectionrecords.config.CorsConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.junit.runner.RunWith;
@@ -24,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 //https://spring.io/guides/gs/testing-web/
 //https://docs.spring.io/spring-boot/docs/current/reference/html/boot-features-testing.html
 //https://spring.io/blog/2016/04/15/testing-improvements-in-spring-boot-1-4
-@Import(MaintenanceSecurityConfiguration.class)
+@Import({MaintenanceSecurityConfiguration.class, CorsConfiguration.class})
 @RunWith(SpringRunner.class)
 @WebMvcTest(HealthCheckController.class)
 public class HealthCheckControllerTest {
