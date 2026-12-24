@@ -62,12 +62,19 @@ returns before reading local database results for a remote write.
 
 ## Validation and recovery
 
-Use the pinned JDK and root wrapper. The candidate lockfiles are resolved only
-on disposable hosted runners, then committed after review. Final validation
-requires strict locked resolution and an offline build. Never copy provider
-credentials into a test environment. The hosted build runs as a non-root process
-with kernel networking disabled and no provider credential environment. Its
-source-check failure remains a required failure even when the independent audit
+Use the pinned JDK and root wrapper. Both modules have committed, strictly
+locked dependency graphs. The normal hosted check resolves those exact versions,
+then compiles, tests and packages both modules with kernel networking disabled.
+It verifies the actual JDK property as 17.0.21.1+2 before build setup. A passing
+folder name or an ambient `java` command is not used as version evidence.
+
+For a dependency change, generate lock candidates with the standard command
+`./gradlew --no-daemon --no-scan resolveSecurityDependencies --write-locks` only
+on an authorized disposable runner. Review and commit both lockfiles through a
+PR, then rerun normal strict resolution and the offline build. Normal CI does
+not regenerate locks or rewrite source. Never copy provider credentials into a
+test environment. The narrow synthetic SDK-parser key exists only in memory.
+Source-test failures remain required failures even when the independent audit
 runs afterward to report dependency findings.
 
 The narrow local metadata check found only a placeholder service-account fixture,

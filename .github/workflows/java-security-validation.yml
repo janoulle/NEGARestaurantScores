@@ -38,13 +38,7 @@ jobs:
           java -XshowSettings:properties -version 2>&1 | tee "$RUNNER_TEMP/java-runtime-properties.txt"
           grep -Eq 'java.runtime.version = 17\.0\.21\.1\+2(-LTS)?$' "$RUNNER_TEMP/java-runtime-properties.txt"
           printf '%s  %s\n' '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8' gradle/wrapper/gradle-wrapper.jar | sha256sum --check
-          ./gradlew --no-daemon --no-scan --console=plain resolveSecurityDependencies --write-locks
-      - name: Preserve resolved lock candidates for source review
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: reviewed-gradle-lock-candidates
-          path: '**/gradle.lockfile'
-          if-no-files-found: error
+          ./gradlew --no-daemon --no-scan --console=plain resolveSecurityDependencies
       - name: Compile and exercise the application only without network or provider credentials
         id: source
         continue-on-error: true

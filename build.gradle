@@ -32,7 +32,10 @@ subprojects {
         systemProperty 'integrations.enabled', 'false'
         testLogging { exceptionFormat = 'short' }
     }
-    dependencyLocking { lockAllConfigurations() }
+    dependencyLocking {
+        lockAllConfigurations()
+        lockMode = LockMode.STRICT
+    }
     tasks.register('resolveSecurityDependencies') {
         doLast {
             configurations.findAll { it.canBeResolved }.each { it.resolve() }
