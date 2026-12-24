@@ -119,6 +119,12 @@ proxy and access boundary, and establish a shared request limit and cost stop.
 These deployment controls are not verified by source tests. HTTP Basic is not
 safe over plain HTTP. This source change does not deploy or start a service.
 
+Error responses retain the framework's status and protocol headers. Unsupported
+methods return 405; invalid inputs return 400. Responses do not serialize an
+exception, stack trace, provider message or submitted value. Unexpected-error
+logs record only the exception type. Clients must not depend on the former
+`throwable` response field. Synthetic tests check each of these paths.
+
 An authorized client first requests `GET /admin/csrf` over HTTPS, retains the
 returned session cookie, and supplies the returned token using its named header
 on the next maintenance write. Existing PUT and POST routes retain their methods.
