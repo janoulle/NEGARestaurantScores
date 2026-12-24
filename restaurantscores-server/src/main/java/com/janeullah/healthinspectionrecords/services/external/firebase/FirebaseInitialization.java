@@ -84,6 +84,7 @@ public class FirebaseInitialization {
     }
 
     public boolean readRecordsFromLocalAndWriteToRemote() {
+        if (database == null) return false;
         try {
             Map<String, List<Restaurant>> mapOfCountiesToRestaurants = saveFlattenedCounties();
             Map<String, FlattenedRestaurant> restaurantData =

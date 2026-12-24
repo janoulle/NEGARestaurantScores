@@ -19,10 +19,12 @@ public class IntegrationDefaultsTest {
     @Test
     public void defaultFirebaseStateDoesNotReadCredentials() {
         var s3 = mock(AmazonS3ClientForFirebaseOperations.class);
-        var service = new FirebaseInitialization(mock(FirebaseDataProcessing.class), s3);
+        var processing = mock(FirebaseDataProcessing.class);
+        var service = new FirebaseInitialization(processing, s3);
         ReflectionTestUtils.invokeMethod(service, "connectToFirebaseApp");
         assertFalse(service.isDatabaseInitialized());
-        verifyNoInteractions(s3);
+        assertFalse(service.readRecordsFromLocalAndWriteToRemote());
+        verifyNoInteractions(s3, processing);
     }
     @Test
     public void enabledFirebaseRejectsNonHttpsBeforeReadingCredentials() {

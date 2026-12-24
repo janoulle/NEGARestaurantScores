@@ -9,8 +9,9 @@ The application now uses Jakarta persistence and the current Spring test APIs.
 
 External S3/Firebase initialization is disabled by default. Enabling
 `integrations.enabled` requires explicit existing integration configuration.
-Tests must leave it disabled and use synthetic data. No provider credential is
-created or recovered by this change. No live integration, stored record or
+Tests must leave it disabled and use synthetic data. No active provider credential is
+created or recovered by this change. A parser test generates an ephemeral key
+for a nonexistent synthetic account inside the isolated runner only. No live integration, stored record or
 application deployment has been verified. Existing raw inputs remain unchanged.
 
 The old CircleCI configuration could publish an image and release to Heroku
@@ -47,6 +48,11 @@ Sources checked for this decision:
 [Ehcache's JCache provider](https://www.ehcache.org/documentation/3.10/107.html),
 [copy semantics](https://www.ehcache.org/documentation/3.10/serializers-copiers.html),
 and [Spring's JCache factory](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/cache/jcache/JCacheManagerFactoryBean.html).
+
+The existing Spring Data REST starter is retained so repository API exposure is
+not silently removed by the build migration. Health status no longer starts a
+Firebase record-listener or prints records. An uninitialized Firebase service
+returns before reading local database results for a remote write.
 
 ## Validation and recovery
 

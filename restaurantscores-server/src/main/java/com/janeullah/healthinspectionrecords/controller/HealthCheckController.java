@@ -34,7 +34,6 @@ public class HealthCheckController {
     @GetMapping(value = "/testFirebaseConnectivity")
     public ResponseEntity<HttpStatus> testFirebaseConnectivity() {
         if (firebaseInitialization.isDatabaseInitialized()) {
-            firebaseInitialization.printCounties();
             return new ResponseEntity<>(HttpStatus.OK);
         }
 

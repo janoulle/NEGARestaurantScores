@@ -11,6 +11,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -42,5 +44,14 @@ public class HealthCheckControllerTest {
         mvc.perform(get("/healthcheck/testFirebaseConnectivity"))
                 .andDo(print())
                 .andExpect(status().isOk());
+        verify(firebaseInitialization, never()).printCounties();
+    }
+
+    @Test
+    public void uninitializedFirebaseReturnsStatusWithoutReadingRecords() throws Exception {
+        when(firebaseInitialization.isDatabaseInitialized()).thenReturn(false);
+        mvc.perform(get("/healthcheck/testFirebaseConnectivity"))
+                .andExpect(status().isFailedDependency());
+        verify(firebaseInitialization, never()).printCounties();
     }
 }
