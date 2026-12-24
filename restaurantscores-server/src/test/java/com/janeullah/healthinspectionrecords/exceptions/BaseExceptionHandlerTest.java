@@ -5,53 +5,65 @@ import org.junit.Test;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-
-import static org.hamcrest.Matchers.is;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+import static org.hamcrest.Matchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
-// https://github.com/nielsutrecht/controller-advice-exception-handler/blob/master/my-service/src/test/java/com/nibado/example/errorhandlers/service/controller/UserControllerTest.java
-// https://github.com/spring-projects/spring-framework/blob/2dd587596437a4bbe9f62ba0dc9f7b13382fb533/spring-test/src/test/java/org/springframework/test/web/servlet/samples/standalone/ExceptionHandlerTests.java
 public class BaseExceptionHandlerTest {
-
     private MockMvc mockMvc;
 
     @Before
     public void setup() {
-        mockMvc =
-                standaloneSetup(new FakeController())
-                        .setControllerAdvice(new BaseExceptionHandler())
-                        .build();
+        mockMvc = standaloneSetup(new FakeController())
+                .setControllerAdvice(new BaseExceptionHandler()).build();
     }
 
     @Test
-    public void testGlobalExceptionHandlerMethod() throws Exception {
-
-        mockMvc
-                .perform(get("/fakeController/testError"))
-                .andDo(print())
+    public void unexpectedErrorNeverReturnsExceptionDetails() throws Exception {
+        mockMvc.perform(get("/fakeController/testError"))
                 .andExpect(status().isInternalServerError())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON_UTF8))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.code", is("INTERNAL_SERVER_ERROR")))
-                .andExpect(jsonPath("$.message", is("simulated exception")))
-                .andExpect(jsonPath("$.throwable.stackTrace[0].fileName", is("BaseExceptionHandlerTest.java")))
-                .andExpect(
-                        jsonPath(
-                                "$.throwable.stackTrace[0].className",
-                                is(
-                                        "com.janeullah.healthinspectionrecords.exceptions.BaseExceptionHandlerTest$FakeController")));
+                .andExpect(jsonPath("$.message", is("Request could not be completed")))
+                .andExpect(jsonPath("$.throwable").doesNotExist())
+                .andExpect(content().string(not(containsString("synthetic-provider-detail"))))
+                .andExpect(content().string(not(containsString("IllegalStateException"))))
+                .andExpect(content().string(not(containsString("stackTrace"))));
+    }
+
+    @Test
+    public void unsupportedMethodKeepsStatusAndAllowedMethods() throws Exception {
+        mockMvc.perform(post("/fakeController/testError"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", containsString("GET")))
+                .andExpect(jsonPath("$.code", is("METHOD_NOT_ALLOWED")))
+                .andExpect(jsonPath("$.throwable").doesNotExist());
+    }
+
+    @Test
+    public void invalidInputKeepsBadRequestWithoutEchoingSubmittedValue() throws Exception {
+        mockMvc.perform(get("/fakeController/requiresValue").param("value", "synthetic-private-input"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code", is("BAD_REQUEST")))
+                .andExpect(jsonPath("$.throwable").doesNotExist())
+                .andExpect(content().string(not(containsString("synthetic-private-input"))));
     }
 
     @Controller
     private static class FakeController {
-
-        @RequestMapping(value = "/fakeController/testError", method = RequestMethod.GET)
+        @GetMapping("/fakeController/testError")
         public String simulateException() {
-            throw new IllegalStateException("simulated exception");
+            throw new IllegalStateException("synthetic-provider-detail");
+        }
+
+        @GetMapping("/fakeController/requiresValue")
+        @ResponseBody
+        public Integer requiresValue(@RequestParam("value") Integer value) {
+            return value;
         }
     }
 }

@@ -5,10 +5,13 @@ import com.janeullah.healthinspectionrecords.domain.entities.Violation;
 import com.janeullah.healthinspectionrecords.services.internal.ViolationService;
 import com.janeullah.healthinspectionrecords.util.TestUtil;
 import org.junit.Test;
+import com.janeullah.healthinspectionrecords.config.MaintenanceSecurityConfiguration;
+import com.janeullah.healthinspectionrecords.config.CorsConfiguration;
+import org.springframework.context.annotation.Import;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.junit4.SpringRunner;
 import org.springframework.test.web.servlet.MockMvc;
@@ -23,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 //https://www.petrikainulainen.net/programming/spring-framework/unit-testing-of-spring-mvc-controllers-rest-api/
+@Import({MaintenanceSecurityConfiguration.class, CorsConfiguration.class})
 @RunWith(SpringRunner.class)
 @WebMvcTest(ViolationsController.class)
 public class ViolationsControllerTest {
@@ -30,7 +34,7 @@ public class ViolationsControllerTest {
     @Autowired
     private MockMvc mvc;
 
-    @MockBean
+    @MockitoBean
     private ViolationService violationService;
 
     @Test
@@ -42,7 +46,7 @@ public class ViolationsControllerTest {
         mvc.perform(get("/violations/id/1"))
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON_UTF8))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id", is(1)))
                 .andExpect(jsonPath("$.notes", is(violation.getNotes())))
                 .andExpect(jsonPath("$.severity", is("CRITICAL")));
@@ -57,7 +61,7 @@ public class ViolationsControllerTest {
         mvc.perform(get("/violations/restaurantId/5"))
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON_UTF8))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].id", is(1)))
                 .andExpect(jsonPath("$[0].notes", is("Violation of 2-A")))
@@ -74,7 +78,7 @@ public class ViolationsControllerTest {
         mvc.perform(get("/violations/category/4-2A"))
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON_UTF8))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].id", is(1)))
                 .andExpect(jsonPath("$[0].notes", is(violation.getNotes())))

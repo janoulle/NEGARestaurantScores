@@ -82,3 +82,5 @@ build.info
 logs.txt
 run-build-locally.sh
 gradle.properties
+# Disposable hosted dependency cache and generated build output.
+.gradle-ci/

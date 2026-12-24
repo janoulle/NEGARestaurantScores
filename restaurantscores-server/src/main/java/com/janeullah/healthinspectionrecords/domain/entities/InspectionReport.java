@@ -5,7 +5,7 @@ import com.janeullah.healthinspectionrecords.constants.InspectionType;
 import lombok.Data;
 import lombok.ToString;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;

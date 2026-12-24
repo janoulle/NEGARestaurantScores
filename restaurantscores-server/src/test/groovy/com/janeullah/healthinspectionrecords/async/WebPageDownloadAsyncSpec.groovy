@@ -4,8 +4,7 @@ package com.janeullah.healthinspectionrecords.async
 import com.janeullah.healthinspectionrecords.domain.PathVariables
 import com.janeullah.healthinspectionrecords.services.external.NorthEastGeorgiaWebPageDownloadService
 import com.janeullah.healthinspectionrecords.util.TestFileUtil
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
+import spock.lang.TempDir
 import spock.lang.Specification
 
 import java.nio.charset.Charset
@@ -19,13 +18,13 @@ class WebPageDownloadAsyncSpec extends Specification {
     def downloadService = Mock(NorthEastGeorgiaWebPageDownloadService)
     def webPageDownloadAsync = new WebPageDownloadAsync(pathVariables, downloadService)
 
-    @Rule
-    TemporaryFolder temporaryFolder
+    @TempDir
+    File temporaryFolder
 
     def "successful download & write of the web page" () {
         setup:
-        String htmlFile = TestFileUtil.readFile("src/test/resources/downloads/webpages/Barrow_county_restaurant_scores.html", Charset.forName("UTF-8"));
-        File tempFile = temporaryFolder.newFile("sample_text.txt")
+        String htmlFile = "<html><body>Synthetic restaurant fixture</body></html>";
+        File tempFile = new File(temporaryFolder, "sample_text.txt")
 
         downloadService.getWebPage(_ as String) >> htmlFile
         pathVariables.getDefaultFilePath(_ as String) >> tempFile

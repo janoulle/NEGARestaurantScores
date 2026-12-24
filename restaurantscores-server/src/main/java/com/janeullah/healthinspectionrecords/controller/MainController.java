@@ -44,6 +44,12 @@ public class MainController {
         this.cacheManager = cacheManager;
     }
 
+    @GetMapping("/csrf")
+    public org.springframework.security.web.csrf.CsrfToken csrf(
+            org.springframework.security.web.csrf.CsrfToken token) {
+        return token;
+    }
+
     @LogMethodExecutionTime
     @PutMapping(value = "/initializeLocalDB")
     @ResponseStatus(HttpStatus.OK)
@@ -76,7 +82,7 @@ public class MainController {
 
     }
 
-    @GetMapping(value = "/clearCaches")
+    @PostMapping(value = "/clearCaches")
     public ResponseEntity<HttpStatus> clearCaches() {
         cacheManager.getCacheNames()
                 .forEach(n -> {

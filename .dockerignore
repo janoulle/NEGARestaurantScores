@@ -1,0 +1,8 @@
+# Send only the packaged application to the disposable image builder.
+**
+!restaurantscores-server/
+!restaurantscores-server/build/
+!restaurantscores-server/build/libs/
+!restaurantscores-server/build/libs/*.jar
+!restaurantscores-server/docker/
+!restaurantscores-server/docker/Dockerfile

@@ -1,10 +1,8 @@
 package com.janeullah.healthinspectionrecords.services.external.firebase;
 
-import com.amazonaws.AmazonClientException;
-import com.amazonaws.AmazonServiceException;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
-import com.google.firebase.auth.FirebaseCredentials;
+import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.database.*;
 import com.janeullah.healthinspectionrecords.constants.FirebaseNodeNames;
 import com.janeullah.healthinspectionrecords.domain.dtos.County;
@@ -17,7 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
@@ -36,8 +34,11 @@ public class FirebaseInitialization {
     private FirebaseDataProcessing firebaseDataProcessing;
     private AmazonS3ClientForFirebaseOperations amazonS3ClientForFirebaseOperations;
 
-    @Value("${NEGA_FIREBASE_DB}")
+    @Value("${NEGA_FIREBASE_DB:}")
     private String negaFirebaseDbUrl;
+
+    @Value("${integrations.enabled:false}")
+    private boolean integrationsEnabled;
 
     @Autowired
     public FirebaseInitialization(
@@ -53,49 +54,25 @@ public class FirebaseInitialization {
     @SuppressWarnings("unused")
     @PostConstruct
     private void connectToFirebaseApp() {
-        try (InputStream is = amazonS3ClientForFirebaseOperations.getFirebaseCredentials()) {
-            FirebaseOptions options = getFirebaseOptions(is);
+        if (!integrationsEnabled) return;
+        if (negaFirebaseDbUrl.isBlank() || !negaFirebaseDbUrl.startsWith("https://")) {
+            throw new IllegalStateException("An explicit HTTPS Firebase database URL is required");
+        }
+        try (InputStream input = amazonS3ClientForFirebaseOperations.getFirebaseCredentials()) {
+            FirebaseOptions options = getFirebaseOptions(input);
             FirebaseApp.initializeApp(options);
-            log.info("Firebase app initialized");
             database = FirebaseDatabase.getInstance().getReference("nega");
-            log.info("Firebase db initialized");
-        } catch (AmazonServiceException ase) {
-            String sb =
-                    ("Caught an AmazonServiceException, which means your request made it "
-                            + "to Amazon S3, but was rejected with an error response for some reason.")
-                            + "Error Message:    "
-                            + ase.getMessage()
-                            + "HTTP Status Code: "
-                            + ase.getStatusCode()
-                            + "AWS Error Code:   "
-                            + ase.getErrorCode()
-                            + "Error Type:       "
-                            + ase.getErrorType()
-                            + "Request ID:       "
-                            + ase.getRequestId();
-            log.error(sb, ase);
-        } catch (AmazonClientException ace) {
-            String sb =
-                    ("Caught an AmazonClientException, which means the client encountered "
-                            + "a serious internal problem while trying to communicate with S3, "
-                            + "such as not being able to access the network.")
-                            + "Error Message: "
-                            + ace.getMessage();
-            log.error(sb, ace);
-        } catch (IOException e) {
-            log.error("IO Exception thrown while fetching credentials", e);
-        } catch (DatabaseException de) {
-            log.error("Firebase app initialized but DB not initialized", de);
-        } catch (Exception e) {
-            log.error("Unable to connect to firebase app with provided credential file", e);
+        } catch (Exception error) {
+            // Provider errors can contain sensitive request or credential details.
+            throw new IllegalStateException("Firebase integration initialization failed");
         }
     }
 
-    private FirebaseOptions getFirebaseOptions(InputStream serviceAccount) {
-        return new FirebaseOptions.Builder()
-                .setCredential(FirebaseCredentials.fromCertificate(serviceAccount))
-                .setDatabaseUrl(negaFirebaseDbUrl)
-                .build();
+    private FirebaseOptions getFirebaseOptions(InputStream serviceAccount) throws IOException {
+        return FirebaseOptions.builder()
+            .setCredentials(GoogleCredentials.fromStream(serviceAccount))
+            .setDatabaseUrl(negaFirebaseDbUrl)
+            .build();
     }
 
     public boolean isDatabaseInitialized() {
@@ -107,6 +84,7 @@ public class FirebaseInitialization {
     }
 
     public boolean readRecordsFromLocalAndWriteToRemote() {
+        if (database == null) return false;
         try {
             Map<String, List<Restaurant>> mapOfCountiesToRestaurants = saveFlattenedCounties();
             Map<String, FlattenedRestaurant> restaurantData =

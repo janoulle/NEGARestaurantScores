@@ -36,7 +36,7 @@ public class FirebaseInitializationTest {
 
     @Before
     public void setup() {
-        MockitoAnnotations.initMocks(this);
+        MockitoAnnotations.openMocks(this);
         ReflectionTestUtils.setField(firebaseInitialization, "negaFirebaseDbUrl", "https://dbxyi.io");
         ReflectionTestUtils.setField(firebaseInitialization, "database", dbRef);
         when(dbRef.child("counties")).thenReturn(mock(DatabaseReference.class));

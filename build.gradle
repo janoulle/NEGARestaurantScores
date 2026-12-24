@@ -1,83 +1,47 @@
-// https://docs.gradle.org/current/userguide/multi_project_builds.html#sec:subproject_configuration
-subprojects {
-    apply plugin: 'idea'
-    apply plugin: 'java'
-    apply plugin: 'war'
-    apply plugin: 'eclipse'
-    apply plugin: 'jacoco'
-
-
-    buildscript {
-        ext {
-            targetCompatibility = 1.8
-            sourceCompatibility = 1.8
-            springBootVersion = '2.0.3.RELEASE'
-        }
-        repositories {
-            jcenter()
-            maven { url "https://plugins.gradle.org/m2/" }
-        }
-        dependencies {
-            //https://plugins.gradle.org/plugin/org.springframework.boot
-            classpath("org.springframework.boot:spring-boot-gradle-plugin:${springBootVersion}")
-
-            //https://plugins.gradle.org/plugin/com.palantir.docker
-            classpath "gradle.plugin.com.palantir.gradle.docker:gradle-docker:0.19.2"
-
-            //https://plugins.gradle.org/plugin/org.sonarqube
-            classpath "org.sonarsource.scanner.gradle:sonarqube-gradle-plugin:2.6.2"
-
-        }
-    }
-
-    //intellij generates this out directory when running tests with coverage and need to clean this out
-    clean {
-        delete "$projectDir/out"
-    }
-
-    //https://docs.gradle.org/current/userguide/build_lifecycle.html
-    afterEvaluate {
-
-        //https://docs.spring.io/spring-boot/docs/current/gradle-plugin/reference/html/#packaging-executable-wars
-        //https://docs.spring.io/spring-boot/docs/current/gradle-plugin/reference/html/#packaging-executable-jars
-        [bootJar, bootWar].each {
-            manifest {
-                attributes(
-                        'Implementation-Title':   "$projectName",
-                        'Implementation-Version': "$projectVersionId-$projectVersionType")
-            }
-        }
-
-    }
-
-    //https://docs.spring.io/spring-boot/docs/1.0.0.RELEASE/reference/html/build-tool-plugins-gradle-plugin.html
-    //bootRepackage.withJarTask = jar
-
-    //https://docs.gradle.org/4.6/userguide/userguide_single.html#sec:java_test
-    //https://docs.gradle.org/4.6/dsl/org.gradle.api.tasks.testing.logging.TestLoggingContainer.html
-    //http://mrhaki.blogspot.com/2013/05/gradle-goodness-show-more-information.html
-    test {
-        debug false
-
-        testLogging {
-            exceptionFormat "full"
-        }
-
-    }
-
-    //https://devcenter.heroku.com/articles/deploying-gradle-apps-on-heroku
-    //https://stackoverflow.com/questions/41532108/run-clean-task-before-every-build-automatically-in-gradle
-    build.dependsOn clean
-
-    // https://discuss.gradle.org/t/jacoco-no-subproject-coverage/21451
-    // https://gist.github.com/aalmiray/e6f54aa4b3803be0bcac
-
+plugins {
+    id 'org.springframework.boot' version '4.2.1' apply false
 }
-
-gradle.afterProject {project, projectState ->
-    if (projectState.failure) {
-        println "Evaluation of $project FAILED"
-    } else {
-        println "Evaluation of $project succeeded"
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'groovy'
+    apply plugin: 'war'
+    apply plugin: 'org.springframework.boot'
+    group = 'com.janeullah.healthinspectionrecords'
+    version = '0.0.1-SNAPSHOT'
+    java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
+    repositories { mavenCentral() }
+    dependencies {
+        implementation platform('org.springframework.boot:spring-boot-dependencies:4.2.1')
+        implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+        implementation 'org.springframework.boot:spring-boot-starter-actuator'
+        implementation 'org.springframework.boot:spring-boot-starter-cache'
+        compileOnly 'org.projectlombok:lombok:1.18.48'
+        annotationProcessor 'org.projectlombok:lombok:1.18.48'
+        testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+        testImplementation 'org.springframework.boot:spring-boot-starter-restclient-test'
+        testImplementation 'junit:junit:4.13.2'
+        testRuntimeOnly 'org.junit.vintage:junit-vintage-engine'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        testImplementation platform('org.apache.groovy:groovy-bom:6.0.2')
+        testImplementation 'org.apache.groovy:groovy'
+        testImplementation 'org.spockframework:spock-core:2.5-groovy-6.0'
+    }
+    // Keep both executable JAR and WAR packaging reproducible from build.
+    tasks.named('assemble') { dependsOn tasks.named('bootJar') }
+    tasks.named('test') {
+        useJUnitPlatform()
+        timeout = java.time.Duration.ofMinutes(8)
+        systemProperty 'integrations.enabled', 'false'
+        testLogging { exceptionFormat = 'short' }
+    }
+    dependencyLocking {
+        lockAllConfigurations()
+        lockMode = LockMode.STRICT
+    }
+    tasks.register('resolveSecurityDependencies') {
+        doLast {
+            configurations.findAll { it.canBeResolved }.each { it.resolve() }
+            tasks.withType(GroovyCompile).matching { !it.source.isEmpty() }.each { it.groovyClasspath.files }
+        }
     }
 }

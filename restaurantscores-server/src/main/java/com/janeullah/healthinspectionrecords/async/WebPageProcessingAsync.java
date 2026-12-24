@@ -7,7 +7,7 @@ import com.janeullah.healthinspectionrecords.domain.entities.Restaurant;
 import com.janeullah.healthinspectionrecords.exceptions.WebPageProcessAsyncException;
 import com.janeullah.healthinspectionrecords.services.internal.RestaurantService;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.CharEncoding;
+import java.nio.charset.StandardCharsets;
 import org.apache.commons.lang3.StringUtils;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -62,7 +62,7 @@ public class WebPageProcessingAsync {
         String county = fileToBeProcessed.getCountyName();
 
         try (InputStream in = Files.newInputStream(fileToBeProcessed.getFile())) {
-            Document doc = Jsoup.parse(in, CharEncoding.UTF_8, WebPageConstants.BASE_URL);
+            Document doc = Jsoup.parse(in, StandardCharsets.UTF_8.name(), WebPageConstants.BASE_URL);
 
             Elements hiddenDivs = retrieveHiddenDivs(doc);
             Elements data = doc.select(WebSelectorConstants.ALL_ROW);

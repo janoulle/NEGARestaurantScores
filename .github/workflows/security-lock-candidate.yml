@@ -1,0 +1,45 @@
+name: Prepare reviewed Java lock candidates
+on:
+  pull_request:
+    paths:
+      - 'build.gradle'
+      - 'restaurantscores-server/build.gradle'
+      - 'restaurantscores-task/build.gradle'
+      - '.github/workflows/security-lock-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  dependency-lock-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: '9.9.4'
+          cache-disabled: true
+          add-job-summary: never
+          dependency-graph: disabled
+      - name: Generate lock candidates without starting the application
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME/bin:$PATH"
+          test "$(command -v java)" = "$JAVA_HOME/bin/java"
+          java -XshowSettings:properties -version 2>&1 | tee "$RUNNER_TEMP/java-runtime-properties.txt"
+          grep -Eq 'java.runtime.version = 17\.0\.21\.1\+2(-LTS)?$' "$RUNNER_TEMP/java-runtime-properties.txt"
+          printf '%s  %s\n' '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8' gradle/wrapper/gradle-wrapper.jar | sha256sum --check
+          # Resolve declared Maven artifacts only. Never compile, test or boot here.
+          ./gradlew --no-daemon --no-scan --console=plain resolveSecurityDependencies --write-locks
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: java-lock-candidates
+          path: |
+            restaurantscores-server/gradle.lockfile
+            restaurantscores-task/gradle.lockfile
+          if-no-files-found: error

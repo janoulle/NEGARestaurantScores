@@ -5,10 +5,13 @@ import com.janeullah.healthinspectionrecords.domain.entities.Restaurant;
 import com.janeullah.healthinspectionrecords.services.internal.RestaurantService;
 import com.janeullah.healthinspectionrecords.util.TestUtil;
 import org.junit.Test;
+import com.janeullah.healthinspectionrecords.config.MaintenanceSecurityConfiguration;
+import com.janeullah.healthinspectionrecords.config.CorsConfiguration;
+import org.springframework.context.annotation.Import;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.junit4.SpringRunner;
 import org.springframework.test.web.servlet.MockMvc;
@@ -23,6 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@Import({MaintenanceSecurityConfiguration.class, CorsConfiguration.class})
 @RunWith(SpringRunner.class)
 @WebMvcTest(RestaurantController.class)
 public class RestaurantControllerTest {
@@ -30,7 +34,7 @@ public class RestaurantControllerTest {
     @Autowired
     private MockMvc mvc;
 
-    @MockBean
+    @MockitoBean
     private RestaurantService restaurantService;
 
     @Test
@@ -43,7 +47,7 @@ public class RestaurantControllerTest {
         mvc.perform(get("/restaurants/allFlattened"))
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON_UTF8))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].county", is("WALTON")))
                 .andExpect(jsonPath("$[0].name", is("ZAXBY'S-MONROE")))
@@ -66,7 +70,7 @@ public class RestaurantControllerTest {
         mvc.perform(get("/restaurants/all"))
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON_UTF8))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].inspectionReports", hasSize(1)))
                 .andExpect(jsonPath("$[0].inspectionReports[0].violations", hasSize(1)))
@@ -85,8 +89,16 @@ public class RestaurantControllerTest {
         mvc.perform(get("/restaurants/county/Clarke"))
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON_UTF8))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$", hasSize(0)));
 
+    }
+    @Test
+    public void publicCrossOriginReadsRemainAvailableWithoutCredentials() throws Exception {
+        when(restaurantService.findAll()).thenReturn(Collections.emptyList());
+        mvc.perform(get("/restaurants/all").header("Origin", "https://reader.example"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "*"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
     }
 }

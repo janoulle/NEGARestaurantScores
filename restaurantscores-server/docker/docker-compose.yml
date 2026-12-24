@@ -10,7 +10,7 @@ services:
   # https://docs.docker.com/compose/compose-file/#variable-substitution
   # https://docs.docker.com/compose/environment-variables/#substitute-environment-variables-in-compose-files
   restaurantscores-db:
-    image: postgres:latest
+    image: ${RESTAURANTSCORES_POSTGRES_IMAGE:?Select an exact supported PostgreSQL tag and digest after backup and migration review}
     container_name: restaurantscores-db
     env_file:
     - ../../../Docker/restaurantscores/environmentvariables-db.env
@@ -22,7 +22,10 @@ services:
     - restaurantscores-network
 
   restaurantscores-server:
-    image: restaurantscores-server:beta
+    image: restaurantscores-server:local
+    build:
+      context: ../..
+      dockerfile: restaurantscores-server/docker/Dockerfile
     container_name: restaurantscores-server
     ports:
     - "8080:8080"
