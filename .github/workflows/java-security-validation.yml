@@ -33,6 +33,8 @@ jobs:
       - name: Verify the official wrapper and resolve reviewed public dependencies
         run: |
           set -euo pipefail
+          java -XshowSettings:properties -version 2>&1 | tee "$RUNNER_TEMP/java-runtime-properties.txt"
+          grep -Eq 'java.runtime.version = 17\.0\.21\.1\+2$' "$RUNNER_TEMP/java-runtime-properties.txt"
           printf '%s  %s\n' '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8' gradle/wrapper/gradle-wrapper.jar | sha256sum --check
           ./gradlew --no-daemon --no-scan --console=plain resolveSecurityDependencies --write-locks
       - name: Preserve resolved lock candidates for source review
@@ -127,15 +129,24 @@ jobs:
                   target.parent.mkdir(parents=True, exist_ok=True)
                   shutil.copyfile(source, target)
           PYCODE
+      - name: Export only tracked source and reviewed lock candidates for scanning
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/audit-source"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/audit-source"
+          for module in restaurantscores-server restaurantscores-task; do
+            cp "$module/gradle.lockfile" "$RUNNER_TEMP/audit-source/$module/gradle.lockfile"
+          done
       - name: Audit tracked source without network access or package execution
         shell: bash
         run: |
           docker run --rm --network=none --user="$(id -u):$(id -g)" --read-only --cap-drop=ALL --security-opt=no-new-privileges \
             --tmpfs /tmp:rw,nosuid,nodev,noexec,size=512m \
             -e OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/db \
-            -v "$RUNNER_TEMP/osv-db:/db:ro" -v "$GITHUB_WORKSPACE:/source:ro" \
+            -v "$RUNNER_TEMP/osv-db:/db:ro" -v "$RUNNER_TEMP/audit-source:/source:ro" \
             -v "$RUNNER_TEMP/osv-extra:/extra:ro" -v "$RUNNER_TEMP/osv-results:/results" \
-            local/offline-osv:2.8.1 scan source --offline --no-resolve --recursive --all-packages --exclude=/source/.gradle-ci --format=json --output=/results/dependency-audit.json /source /extra
+            local/offline-osv:2.8.1 scan source --offline --no-resolve --recursive --all-packages --format=json --output=/results/dependency-audit.json /source /extra
       - name: Preserve audit results within the repository audience
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

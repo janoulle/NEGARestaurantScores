@@ -24,6 +24,30 @@ Sources: [Spring compatibility](https://spring.io/projects/generations/),
 [Spring Boot requirements](https://docs.spring.io/spring-boot/system-requirements.html),
 [AWS S3 SDK migration](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/migration-s3-client.html).
 
+## Cache compatibility decision
+
+The workload has 12 heap-only caches of rebuildable database results. Each cache
+has a 10,000-entry limit, a 24-hour time-to-live and copied keys/values. The old
+configuration uses no disk store. Preserve transaction-aware Spring caching.
+
+| Option | Fit and tradeoff | Decision |
+| --- | --- | --- |
+| Ehcache 2 and the old Spring adapter | Matches the old configuration, but the adapter is removed from current Spring. | Replace. |
+| Ehcache 3 with standard JCache and Spring's adapter | Keeps the cache family, bounded heap, expiry and by-value copies through maintained APIs. No stored-data migration is needed. Eviction details remain provider-owned. | Select Ehcache 3.12.0's Jakarta variant. |
+| Caffeine with Spring's adapter | Maintained and suitable for heap caching, but preserving the current copy semantics would require additional application copying logic. | Do not introduce that change during dependency repair. |
+
+Use the provider's XML configuration and Spring's existing JCache factory and
+transaction-aware adapter. No custom cache or serialization protocol is added.
+Synthetic tests must verify that mutation of an inserted or retrieved list does
+not change the stored value. Revisit this choice if the app needs a persistent
+cache, measured eviction behavior or non-serializable cached values.
+
+Sources checked for this decision:
+[Spring cache integration](https://docs.spring.io/spring-boot/reference/io/caching.html),
+[Ehcache's JCache provider](https://www.ehcache.org/documentation/3.10/107.html),
+[copy semantics](https://www.ehcache.org/documentation/3.10/serializers-copiers.html),
+and [Spring's JCache factory](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/cache/jcache/JCacheManagerFactoryBean.html).
+
 ## Validation and recovery
 
 Use the pinned JDK and root wrapper. The candidate lockfiles are resolved only
