@@ -28,7 +28,8 @@ Sources: [Spring compatibility](https://spring.io/projects/generations/),
 ## Container and database boundary
 
 The image uses the same digest-pinned Temurin 17.0.21.1+2 runtime as the source.
-It runs as UID 10001, exposes only the application port and accepts the platform's
+The normal build produces both executable JAR and WAR artifacts.
+The image runs as UID 10001, exposes only the application port and accepts the platform's
 PORT value as a single JVM property. It removes the old Java 8 image, unauthenticated
 debug port, obsolete SSH packages, HTTP package repository and `--allow-untrusted`
 installs. No SSH or debug component on an existing machine or service is changed.
